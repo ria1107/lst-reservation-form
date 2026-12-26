@@ -618,6 +618,18 @@
       font-size: 0.85em; color: #ddd; line-height: 2; margin-top: 10px;
     }
 
+    /* 料金の自動切り替え(チラシの人だけ)。GASが「特典あり」と答えたときだけ body に has-perk が付く */
+    .fee-perk { display: none; }
+    body.has-perk .fee-normal { display: none; }
+    body.has-perk .fee-perk { display: block; }
+    body.has-perk span.fee-perk { display: inline; }
+    .fee-badge { display: inline-block; margin-bottom: 8px; padding: 3px 12px; border: 1px solid var(--gold); color: var(--gold); font-size: 13px; letter-spacing: 0.08em; }
+    .fee-perk .fee-was { display: block; font-size: 14px; color: var(--muted); }
+    .fee-perk .fee-until { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+    /* クーポン欄は、持っている人だけが開く形 */
+    .coupon-fold > summary { cursor: pointer; color: var(--gold); font-weight: 600; letter-spacing: 0.03em; }
+    .coupon-fold label.input-label { font-weight: 400; }
+    .coupon-fold > .input-group { margin-top: 16px; }
     /* クーポン(D-060) */
     .coupon-input { text-transform: uppercase; letter-spacing: 0.12em; }
     .coupon-input::placeholder { text-transform: none; letter-spacing: 0.03em; }
@@ -839,7 +851,13 @@
           </svg>
         </span>
         <span class="card-en">Price</span>
-        <div class="big">¥33,000<small>(税込)</small></div>
+        <div class="big fee-normal">¥33,000<small>(税込)</small></div>
+        <div class="fee-perk" id="feePerk" aria-live="polite">
+          <span class="fee-badge">チラシ特典 10%OFF</span>
+          <span class="fee-was">通常 <s class="js-fee-base">¥33,000</s></span>
+          <div class="big"><span class="js-fee-amount">¥29,700</span><small>(税込)</small></div>
+          <span class="fee-until">2027年3月31日までのご予約が対象です(コード入力は不要です)</span>
+        </div>
         <p>ヘアメイク・撮影・レタッチデータ10枚まで、すべて含んだ料金です。<br>※ご予約後に事前決済(クレジットカード等)をお願いしております。</p>
       </div>
       <div class="card reveal d2">
@@ -1122,6 +1140,9 @@
             <label>5. ご来店のきっかけ <span class="required-badge">必須</span></label>
             <div class="radio-group vertical">
               <label class="radio-item"><input type="radio" name="referralSource" value="Instagram"> Instagram</label>
+              <label class="radio-item"><input type="radio" name="referralSource" value="Facebook"> Facebook</label>
+              <label class="radio-item"><input type="radio" name="referralSource" value="ポストのチラシ"> ポストに入っていたチラシ</label>
+              <label class="radio-item"><input type="radio" name="referralSource" value="交流会"> 交流会</label>
               <label class="radio-item"><input type="radio" name="referralSource" value="公式HP"> 公式HP</label>
               <label class="radio-item"><input type="radio" name="referralSource" value="紹介"> 紹介</label>
               <label class="radio-item"><input type="radio" name="referralSource" value="Google検索"> Google検索</label>
@@ -1147,12 +1168,15 @@
 
           <!-- 割引クーポンコード(D-060)。コードの判定は必ずGAS側で行う(ここに有効なコードは書かない) -->
           <div class="section">
-            <label for="couponCode">6. クーポンコード(お持ちの方のみ)</label>
+            <details class="coupon-fold" id="couponFold">
+            <summary>6. クーポンコードをお持ちの方はこちら</summary>
             <div class="input-group">
+              <label for="couponCode" class="input-label">クーポンコード</label>
               <input type="text" name="couponCode" id="couponCode" class="coupon-input" placeholder="お持ちの方はご入力ください" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="latin">
               <div class="error-message" id="couponCodeError">クーポンコードは英数字でご入力ください(お持ちでない方は空欄のままで大丈夫です)。</div>
               <div class="notice-text">ご入力のクーポンは予約確定後に確認し、適用後の金額を完了画面と確認メールでご案内します。</div>
             </div>
+            </details>
           </div>
 
           <!-- お支払い方法(D-064)。銀行振込の可否・振込期限はGAS側でも必ず確かめる -->
@@ -1174,7 +1198,7 @@
           </div>
 
           <div class="cancel-notice">
-            ※撮影費用 ¥33,000(税込)は事前のお支払いです(クーポンご利用の場合は割引後の金額となります)。クレジットカードの場合は公式LINE(ご登録後)と確認メールにてお支払い用リンク(Square)を、銀行振込の場合は振込先とお振込期限をご案内します。追加データ等のオプション料金は撮影当日のお支払いです。<br><br>
+            ※撮影費用 <span class="fee-normal">¥33,000</span><span class="fee-perk"><span class="js-fee-amount">¥29,700</span></span>(税込)は事前のお支払いです(クーポンご利用の場合は割引後の金額となります)。クレジットカードの場合は公式LINE(ご登録後)と確認メールにてお支払い用リンク(Square)を、銀行振込の場合は振込先とお振込期限をご案内します。追加データ等のオプション料金は撮影当日のお支払いです。<br><br>
             ※撮影日3日前からのキャンセルにはキャンセル料を申し受けます。あらかじめご了承ください。<br>
             3日前:30%　2日前:50%　前日・当日:100%
           </div>
@@ -1219,6 +1243,35 @@
   }, { threshold: 0.18 });
   document.querySelectorAll('.reveal, .section-head').forEach(el => io.observe(el));
 
+  // ===== 入口の見分け(どこから来た人か) =====
+  // ページは1つのまま、入口の印だけを見分ける。値は posting / koryukai / sns / shokai / search / none
+  // ・LINEの中 → GASが友だちの登録経路を見て答える(下の line-perks)。それが一番確か
+  // ・LINEの外 → 下の guessEntry() でURLの印と、ひとつ前のページから見分ける
+  // ★このページの ?ref= は「紹介コード」専用。入口の印には utm_source を使うこと
+  function guessEntry(search, referrer) {
+    const q = new URLSearchParams(search);
+    const inner = new URLSearchParams(String(q.get('liff.state') || '').replace(/^[^?]*\?/, ''));
+    if (q.get('ref') || inner.get('ref')) return 'shokai';
+    const utm = String(q.get('utm_source') || inner.get('utm_source') || '').toLowerCase();
+    if (/^(posting|chirashi)$/.test(utm)) return 'posting';
+    if (utm === 'koryukai') return 'koryukai';
+    if (/^(sns|instagram|ig|facebook|fb|threads|x|twitter|tiktok|youtube)$/.test(utm)) return 'sns';
+    if (q.has('fbclid') || q.has('igsh') || q.has('igshid')) return 'sns';
+    let host = '';
+    try { host = new URL(referrer).hostname.toLowerCase(); } catch (e) { /* 前のページなし */ }
+    if (/(^|\.)(instagram|facebook|threads|twitter|x|tiktok|youtube)\.(com|net)$/.test(host) || host === 't.co') return 'sns';
+    if (/(^|\.)(google\.[a-z.]+|bing\.com|yahoo\.co\.jp|yahoo\.com|duckduckgo\.com)$/.test(host)) return 'search';
+    return 'none';
+  }
+  let entryKey = guessEntry(location.search, document.referrer);
+  // アクセス解析(GA4)に、入口ごとの来た数(entry_○○)と予約が終わった数(reserve_○○)を送る。お名前などは送らない
+  const sentEvents = {};
+  function sendEntryEvent(kind) {
+    if (sentEvents[kind]) return; // 1回の表示につき1回だけ
+    sentEvents[kind] = true;
+    try { if (typeof gtag === 'function') gtag('event', `${kind}_${entryKey}`); } catch (e) { /* 計測に失敗しても予約は続ける */ }
+  }
+
   // ---------- 予約フォーム ----------
   window.addEventListener('DOMContentLoaded', () => {
     // 紹介リンク(?ref=コード)からの遷移: 「ご来店のきっかけ」を自動で「紹介」にし、紹介者名欄にコードを入力しておく
@@ -1246,7 +1299,7 @@
     const couponParam = new URLSearchParams(window.location.search).get('coupon');
     if (couponParam) {
       const couponInput = document.getElementById('couponCode');
-      if (couponInput) couponInput.value = couponParam.slice(0, 30);
+      if (couponInput) { couponInput.value = couponParam.slice(0, 30); document.getElementById('couponFold').open = true; }
     }
 
     fetch(GAS_WEB_APP_URL)
@@ -1460,6 +1513,7 @@
     const couponInput = document.getElementById('couponCode');
     const couponNormalized = normalizeCouponInput(couponInput.value);
     if (couponNormalized && !/^[A-Z0-9_-]{2,30}$/.test(couponNormalized)) {
+      document.getElementById('couponFold').open = true; // 閉じたままだとエラーが見えない
       couponInput.classList.add('input-error');
       document.getElementById('couponCodeError').classList.add('show');
       isValid = false;
@@ -1537,10 +1591,16 @@
   // チラシ特典の問い合わせ(D-108): LINEの中で本人確認できたら、GASに「この人にチラシ特典はある?」と聞く。
   // GASが chirashi:true を返したときだけ特典の枠を出す。古いGAS(空き枠だけ返す)・通信失敗のときは何も出さない=従来どおり
   lineReady.then(() => {
-    if (!lineIdToken) return;
+    if (!lineIdToken) { sendEntryEvent('entry'); return; }
     fetch(`${GAS_WEB_APP_URL}?action=line-perks&lineIdToken=${encodeURIComponent(lineIdToken)}`)
       .then(r => r.json())
       .then(p => {
+        // 入口: GASの答えを優先。経路名を返さない古いGASでも、特典ありなら「チラシのどちらか」(flyer)と分かる。紹介リンクから来た人は紹介のまま
+        if (p && p.chirashi === true) entryKey = 'flyer';
+        if (p && /^(posting|koryukai)$/.test(p.entry) || (p && p.entry === 'sns' && entryKey === 'none')) entryKey = p.entry;
+        const answer = { posting: 'ポストのチラシ', koryukai: '交流会' }[entryKey];
+        if (answer && !document.querySelector('input[name="referralSource"]:checked')) document.querySelector(`input[name="referralSource"][value="${answer}"]`).checked = true;
+        sendEntryEvent('entry');
         // 期限(2027年3月31日までのご予約)を過ぎていたら、割引の代わりにやさしい案内だけを出す
         if (p && p.chirashiExpired === true && p.message) {
           document.getElementById('perkPrice').style.display = 'none';
@@ -1552,8 +1612,12 @@
         document.getElementById('perkAmount').textContent = `¥${yen(p.amount)}`;
         if (p.baseAmount) document.getElementById('perkBase').textContent = `¥${yen(p.baseAmount)}`;
         document.getElementById('chirashiPerk').style.display = 'block';
+        // 一番上の料金と、フォーム下の「撮影費用」も特典の金額に切り替える
+        document.querySelectorAll('.js-fee-amount').forEach(el => { el.textContent = `¥${yen(p.amount)}`; });
+        if (p.baseAmount) document.querySelectorAll('.js-fee-base').forEach(el => { el.textContent = `¥${yen(p.baseAmount)}`; });
+        document.body.classList.add('has-perk');
       })
-      .catch(() => {});
+      .catch(() => sendEntryEvent('entry'));
   });
 
   // LINE登録のお願い(D-120)。リッチメニュー(LINEの中)から予約して友だち連携できた人には何も出さない
@@ -1612,6 +1676,7 @@
     // LINEの中で開いたときだけ lineIdToken を足す(LINE外では waitLine は即終わり・何も足さない)
     waitLine().then(() => {
       if (lineIdToken) data.lineIdToken = lineIdToken;
+      data.entryHint = entryKey; // 予約の記録に入口を残すため(確かな印があればGAS側がそちらを優先する)
       return fetch(GAS_WEB_APP_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -1621,6 +1686,8 @@
       .then(r => r.json())
       .then(json => {
         if (!json.ok) throw new Error(json.error || '送信に失敗しました');
+        if (/^(posting|koryukai|sns|shokai|search|none)$/.test(json.entry)) entryKey = json.entry;
+        sendEntryEvent('reserve');
 
         // 無料撮影コード(紹介特典・D-107)で0円になったとき: 決済リンクは作られない。お支払い不要と表示
         const lineRegisterShown = showLineRegister(json.line); // LINE登録のお願い(お礼の直後に表示)
